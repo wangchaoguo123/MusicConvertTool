@@ -3,6 +3,12 @@
 
 提供应用程序的入口点，负责初始化和启动GUI应用
 """
+import sys
+import os
+
+# 添加项目根目录到Python路径，支持直接运行 python src/main.py
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import tkinter as tk
 from src.controllers.main_controller import MainController
 from src.utils.dependency_checker import DependencyChecker

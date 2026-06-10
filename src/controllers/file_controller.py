@@ -3,7 +3,8 @@
 
 负责处理音频文件的选择、管理和显示
 """
-from tkinter import filedialog
+from pathlib import Path
+from tkinter import filedialog, messagebox
 from src.models.audio_file import AudioFile
 
 
@@ -54,21 +55,26 @@ class FileController:
             # 处理每个选择的文件
             for file_path in file_paths:
                 try:
-                    # 从文件路径提取格式（扩展名）
-                    format_ext = file_path.split('.')[-1].lower()
+                    # 使用 pathlib 提取文件扩展名（更健壮）
+                    format_ext = Path(file_path).suffix[1:].lower()  # 去掉点号
+                    
+                    # 如果没有扩展名，跳过
+                    if not format_ext:
+                        messagebox.showwarning("跳过文件", f"无扩展名的文件:\n{file_path}")
+                        continue
                     
                     # 创建AudioFile对象
                     audio_file = AudioFile(file_path, format_ext)
                     self.files.append(audio_file)
                 except ValueError as e:
                     # 跳过不支持的格式
-                    print(f"跳过不支持的文件: {file_path} - {e}")
+                    messagebox.showwarning("跳过文件", f"不支持的文件:\n{file_path}\n{e}")
             
             # 更新视图显示文件列表
             if self.view and hasattr(self.view, 'file_list_view'):
                 self.view.file_list_view.update_file_list([f.filename for f in self.files])
     
-    def get_files(self):
+    def get_files(self) -> list[AudioFile]:
         """
         获取当前已选择的文件列表
         

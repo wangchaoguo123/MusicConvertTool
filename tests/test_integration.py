@@ -141,4 +141,4 @@ class TestIntegration:
         assert engine is not None
         assert hasattr(engine, 'convert_file')
         assert hasattr(engine, 'convert_batch')
-        assert hasattr(engine, 'supported_formats')
+        assert hasattr(engine, 'chunk_duration_ms')

@@ -31,37 +31,45 @@ class ProgressManager:
             total: 总进度值
         """
         if self.view and hasattr(self.view, 'progress_view'):
-            progress_value = int((current / total) * 100)
-            self.view.progress_view.update_progress(progress_value)
-            if self.current_file:
-                self.view.progress_view.update_status(f"正在转换 {self.current_file}: {progress_value}%")
-            else:
-                self.view.progress_view.update_status(f"正在处理: {current}/{total}")
+            progress_value = 0  # 默认值
+            if total > 0:
+                progress_value = int((current / total) * 100)
+                self.view.progress_view.update_progress(progress_value)
+                
+                # 更新状态文本
+                if self.current_file:
+                    self.view.progress_view.update_status(f"正在转换 {self.current_file}: {progress_value}%")
+                else:
+                    self.view.progress_view.update_status(f"正在处理: {current}/{total}")
     
-    def update_file_progress(self, current, total):
+    def update_file_progress(self, current_ms, total_ms):
         """
         更新文件内进度
         
         Args:
-            current: 当前进度值
-            total: 总进度值
+            current_ms: 当前处理的毫秒数
+            total_ms: 音频总时长（毫秒）
         """
         if self.view and hasattr(self.view, 'progress_view'):
-            progress_value = int((current / total) * 100)
-            self.view.progress_view.update_progress(progress_value)
-            if self.current_file:
-                self.view.progress_view.update_status(f"正在转换 {self.current_file}: {progress_value}%")
+            progress_value = 0  # 默认值
+            if total_ms > 0:
+                progress_value = int((current_ms / total_ms) * 100)
+                self.view.progress_view.update_progress(progress_value)
+                
+                # 更新状态文本
+                if self.current_file:
+                    self.view.progress_view.update_status(f"正在转换 {self.current_file}: {progress_value}%")
     
-    def update_batch_progress(self, current, total):
+    def update_batch_progress(self, current_file_index, total_files):
         """
         更新批量转换进度
         
         Args:
-            current: 当前完成的文件数
-            total: 总文件数
+            current_file_index: 当前完成的文件索引
+            total_files: 总文件数
         """
         if self.view and hasattr(self.view, 'progress_view'):
-            self.view.progress_view.update_status(f"正在处理文件 {current}/{total}")
+            self.view.progress_view.update_status(f"正在处理文件 {current_file_index}/{total_files}")
     
     def set_current_file(self, filename):
         """

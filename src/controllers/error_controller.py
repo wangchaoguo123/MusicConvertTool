@@ -3,9 +3,11 @@
 
 负责处理应用程序中的错误和异常
 """
+import os
 from tkinter import messagebox
 import logging
 from datetime import datetime
+from pathlib import Path
 
 
 class ErrorController:
@@ -32,21 +34,38 @@ class ErrorController:
         # 初始化错误列表
         self.errors = []
         
-        # 设置日志记录
+        # 初始化日志记录器
+        self.logger = None
         self._setup_logging()
     
     def _setup_logging(self):
         """
         设置日志记录配置
         
-        配置日志文件和日志格式
+        配置日志文件和日志格式，日志文件存储在用户目录下的配置文件夹中
+        使用独立的 logger 避免重复配置
         """
-        # 配置日志记录到文件
-        logging.basicConfig(
-            filename='music_converter.log',
-            level=logging.ERROR,
-            format='%(asctime)s - %(levelname)s - %(message)s'
-        )
+        # 获取日志文件路径（用户目录/.music_converter/logs/app.log）
+        log_dir = Path.home() / '.music_converter' / 'logs'
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_file = log_dir / 'app.log'
+        
+        # 创建独立的 logger
+        self.logger = logging.getLogger('music_converter')
+        self.logger.setLevel(logging.ERROR)
+        
+        # 避免重复添加 handler
+        if not self.logger.handlers:
+            # 创建文件 handler
+            file_handler = logging.FileHandler(str(log_file), encoding='utf-8')
+            file_handler.setLevel(logging.ERROR)
+            
+            # 创建日志格式
+            formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+            file_handler.setFormatter(formatter)
+            
+            # 添加 handler 到 logger
+            self.logger.addHandler(file_handler)
     
     def handle_file_error(self, file_path, error):
         """
@@ -97,8 +116,9 @@ class ErrorController:
         Args:
             error_info: 错误信息字典
         """
-        # 使用logging模块记录错误
-        logging.error(f"文件: {error_info['file']}, 错误: {error_info['error']}")
+        # 使用独立的 logger 记录错误
+        if self.logger:
+            self.logger.error(f"文件: {error_info['file']}, 错误: {error_info['error']}")
     
     def clear_errors(self):
         """

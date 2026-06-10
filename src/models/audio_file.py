@@ -3,6 +3,7 @@
 
 定义音频文件的基本属性和验证逻辑
 """
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,11 +23,30 @@ class AudioFile:
     format: str
     
     def __post_init__(self):
-        """初始化后验证格式有效性"""
-        # 支持的音频格式列表
+        """初始化后验证文件路径和格式有效性"""
+        # 验证文件路径
+        path = Path(self.file_path)
+        
+        # 检查是否为绝对路径
+        if not path.is_absolute():
+            raise ValueError(f"文件路径必须是绝对路径: {self.file_path}")
+        
+        # 检查文件是否存在
+        if not path.exists():
+            raise ValueError(f"文件不存在: {self.file_path}")
+        
+        # 检查是否为文件（非目录）
+        if not path.is_file():
+            raise ValueError(f"路径不是文件: {self.file_path}")
+        
+        # 检查文件是否可读
+        if not os.access(self.file_path, os.R_OK):
+            raise ValueError(f"文件不可读: {self.file_path}")
+        
+        # 验证音频格式
         valid_formats = ['mp3', 'wav', 'flac', 'm4a']
         if self.format.lower() not in valid_formats:
-            raise ValueError(f"Unsupported format: {self.format}. Supported formats: {valid_formats}")
+            raise ValueError(f"不支持的格式: {self.format}。支持的格式: {valid_formats}")
         # 统一转为小写存储
         self.format = self.format.lower()
     

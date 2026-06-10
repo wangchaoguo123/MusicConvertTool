@@ -3,6 +3,7 @@
 
 负责处理音频格式转换的业务逻辑
 """
+from tkinter import messagebox
 from src.models.conversion_params import ConversionParams
 from src.utils.conversion_engine import ConversionEngine
 from src.utils.progress_manager import ProgressManager
@@ -20,7 +21,7 @@ class ConversionController:
         file_controller: 文件控制器实例
         conversion_engine: 转换引擎实例
         progress_manager: 进度管理器实例
-        is_converting: 转换状态标志
+        _is_converting: 转换状态标志（私有）
     """
     
     def __init__(self, main_controller):
@@ -46,7 +47,7 @@ class ConversionController:
         self.progress_manager = ProgressManager(self.view)
         
         # 初始化转换状态
-        self.is_converting = False
+        self._is_converting = False
     
     def start_conversion(self):
         """
@@ -55,7 +56,7 @@ class ConversionController:
         获取文件列表和转换参数，执行批量转换
         """
         # 如果正在转换中，忽略重复调用
-        if self.is_converting:
+        if self._is_converting:
             return
         
         # 获取文件列表
@@ -77,12 +78,12 @@ class ConversionController:
             # 创建转换参数对象
             params = ConversionParams(**params_dict)
         except ValueError as e:
-            # 参数错误处理
-            print(f"参数错误: {e}")
+            # 参数错误处理 - 使用 GUI 显示错误
+            messagebox.showerror("参数错误", str(e))
             return
         
         # 设置转换状态
-        self.is_converting = True
+        self._is_converting = True
         
         # 禁用转换按钮
         if self.view and hasattr(self.view, 'button_frame'):
@@ -99,11 +100,11 @@ class ConversionController:
             # 显示结果
             self._show_results(results)
         except Exception as e:
-            # 错误处理
-            print(f"转换错误: {e}")
+            # 错误处理 - 使用 GUI 显示错误
+            messagebox.showerror("转换错误", f"转换过程中发生错误:\n{e}")
         finally:
             # 重置转换状态
-            self.is_converting = False
+            self._is_converting = False
             
             # 启用转换按钮
             if self.view and hasattr(self.view, 'button_frame'):
@@ -123,8 +124,8 @@ class ConversionController:
         success_count = sum(1 for r in results if r.get('success', False))
         fail_count = len(results) - success_count
         
-        # 显示结果信息
+        # 显示结果信息 - 使用 GUI 显示
         if fail_count == 0:
-            print(f"转换完成: {success_count} 个文件全部成功")
+            messagebox.showinfo("转换完成", f"{success_count} 个文件全部转换成功")
         else:
-            print(f"转换完成: {success_count} 个成功, {fail_count} 个失败")
+            messagebox.showwarning("转换完成", f"{success_count} 个成功, {fail_count} 个失败")

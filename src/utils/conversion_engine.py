@@ -3,6 +3,9 @@
 
 提供音频格式转换的核心功能，支持分块处理和进度回调
 """
+import os
+from pathlib import Path
+from typing import Callable, Optional
 from pydub import AudioSegment
 from src.models.audio_file import AudioFile
 from src.models.conversion_params import ConversionParams
@@ -18,8 +21,6 @@ class ConversionEngine:
     
     def __init__(self):
         """初始化转换引擎"""
-        # 支持的音频格式列表
-        self.supported_formats = ['mp3', 'wav', 'flac', 'm4a']
         # 分块处理时长（毫秒），默认10秒
         self.chunk_duration_ms = 10000  # 10秒分块
     
@@ -39,7 +40,7 @@ class ConversionEngine:
         except Exception:
             return 0.0
     
-    def convert_file(self, source_file: AudioFile, params: ConversionParams, progress_callback=None) -> ConversionResult:
+    def convert_file(self, source_file: AudioFile, params: ConversionParams, progress_callback: Optional[Callable[[int, int], None]] = None) -> ConversionResult:
         """
         转换单个音频文件
         
@@ -66,6 +67,13 @@ class ConversionEngine:
             # 生成输出路径
             output_path = f"{source_file.directory}/{source_file.name_without_extension}.{params.target_format}"
             
+            # 检查输出目录写入权限
+            output_dir = Path(output_path).parent
+            if not output_dir.exists():
+                raise ValueError(f"输出目录不存在: {output_dir}")
+            if not os.access(output_dir, os.W_OK):
+                raise ValueError(f"输出目录无写入权限: {output_dir}")
+            
             # 分块处理和进度更新
             total_duration_ms = len(audio)
             processed_duration_ms = 0
@@ -77,14 +85,6 @@ class ConversionEngine:
             for start_ms in range(0, total_duration_ms, self.chunk_duration_ms):
                 end_ms = min(start_ms + self.chunk_duration_ms, total_duration_ms)
                 chunk = audio[start_ms:end_ms]
-                
-                # 应用参数到分块
-                if params.channels == 1:
-                    chunk = chunk.set_channels(1)
-                elif params.channels == 2:
-                    chunk = chunk.set_channels(2)
-                
-                chunk = chunk.set_frame_rate(params.sample_rate)
                 
                 # 拼接分块
                 processed_audio += chunk
@@ -111,7 +111,7 @@ class ConversionEngine:
                 error_message=str(e)
             )
     
-    def convert_batch(self, files, params, file_progress_callback=None, batch_progress_callback=None):
+    def convert_batch(self, files: list[AudioFile], params: ConversionParams, file_progress_callback: Optional[Callable[[int, int], None]] = None, batch_progress_callback: Optional[Callable[[int, int], None]] = None) -> list[ConversionResult]:
         """
         批量转换音频文件
         

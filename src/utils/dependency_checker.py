@@ -4,6 +4,7 @@
 检查系统依赖是否满足音频转换要求
 """
 import subprocess
+import shutil
 
 
 class DependencyChecker:
@@ -48,17 +49,25 @@ class DependencyChecker:
     
     def _check_ffmpeg(self):
         """
-        检查ffmpeg是否在PATH中
+        检查ffmpeg是否在系统PATH中可用
+        
+        使用shutil.which查找ffmpeg可执行文件，然后验证其是否能正常运行
         
         Returns:
             bool: 是否可用
         """
+        # 使用shutil.which从系统PATH中查找ffmpeg
+        ffmpeg_path = shutil.which('ffmpeg')
+        
+        if ffmpeg_path is None:
+            return False
+        
         try:
-            # 检查ffmpeg是否在PATH中
-            result = subprocess.run(['ffmpeg', '-version'], 
+            # 验证找到的ffmpeg是否能正常运行
+            result = subprocess.run([ffmpeg_path, '-version'], 
                                   capture_output=True, text=True)
             return result.returncode == 0
-        except FileNotFoundError:
+        except (FileNotFoundError, OSError):
             return False
     
     def get_installation_instructions(self):
